@@ -10,29 +10,21 @@ Quality gates (CI matrix Win/Linux/macOS): `uv run ruff check .` • `uv run ruf
 
 ## Structure
 - `src/reddit_corpus/` — package: `reddit/` (network), `corpus/` (storage), `cli/` (presentation)
-- `tests/` — pytest tests; `tests/fixtures/` for shared data
+- `tests/` — pytest tests in `tests/unit/`; PRAW fakes in `tests/fakes/`
 - `scripts/` — pre-flight `check_prereqs.py` + `.sh` / `.ps1` shims
 - `docs/ai/` — initiative planning, status, decisions
 - Entry point: `reddit-corpus` (declared in `pyproject.toml [project.scripts]`)
 
 ## Key patterns
-- **Layer direction:** `cli → corpus → reddit`. `corpus` never imports `reddit` (testability).
+- **Layer direction:** `cli → corpus → reddit`. `corpus` uses only the `Post` / `Comment` dataclasses from `reddit_corpus.reddit`; it never imports `reddit.client` or `reddit.ingest` (testability).
 - **Errors:** stdlib exceptions; PRAW errors caught at `reddit/` boundary, surfaced from CLI with actionable messages.
 - **Config:** `platformdirs.user_data_dir("reddit-corpus")` + `config.toml`; precedence env > CLI > file.
-- **Secrets:** Reddit OAuth credentials in `config.toml` or env (`REDDIT_CORPUS_*`); both gitignored.
+- **Secrets:** Reddit OAuth credentials in `config.toml` (gitignored) or env (`REDDIT_CORPUS_*`). Never commit them: this repo is public.
 - **DB:** local SQLite, gitignored. Drift policy: overwrite (no score/edit history).
 
-## Source of truth
-- `CONTEXT.md` — **canonical domain language and term resolutions** (DDD-style glossary). Read FIRST when reasoning about the data model or naming. If a word in the codebase or design doc conflicts with `CONTEXT.md`, `CONTEXT.md` wins.
-- `docs/adr/` — architecture decision records. Read before challenging a foundational design choice; the rationale is captured there.
-- `docs/ai/` — initiative planning, status, and decisions for this project
-- `~/.claude/CLAUDE.md` — global Python toolchain rules and workflow
+## Where to look
+- `CONTEXT.md` — canonical domain terms. Check it before you name something or change the data model; it wins over any other doc or the code's wording.
+- `docs/adr/` — why the foundational choices were made. Read the relevant one before you change such a choice.
+- `docs/ai/reddit-scraper-status.md` — what is done and what is blocked. `docs/ai/reddit-scraper-slices.md` has the scope of each slice and `docs/ai/reddit-scraper-design.md` the architecture.
 
-Do not store session state or evolving task notes here.
-
-## Start here
-1. Read `CONTEXT.md` for canonical domain terms (Notebook, Corpus, Removal status, Subreddit name canonical, Subreddit display name, Fetched-at, Crosspost parent id, Subcommand group, Post / Comment, Parent-comment-id).
-2. Read `docs/ai/reddit-scraper-status.md` for current slice.
-3. Read `docs/ai/reddit-scraper-slices.md` for scope.
-4. Read `docs/ai/reddit-scraper-design.md` for architecture.
-5. Skim `docs/adr/` if the slice touches a foundational area.
+Open only what the task needs. Do not store session state or task notes in this file.
